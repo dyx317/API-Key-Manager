@@ -1,0 +1,1 @@
+const fs = require(" fs);\nconsole.log(eady);
