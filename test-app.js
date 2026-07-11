@@ -1,50 +1,33 @@
-﻿const fs = require('fs');
+const fs = require('fs');
+const path = require('path');
 
-// 检查应用是否正常工作
-console.log('=== API Key Manager 应用测试 ===');
-console.log('1. 检查应用文件结构...');
+const checks = [];
+function check(name, condition) {
+  checks.push({ name, condition: Boolean(condition) });
+  console.log(`${condition ? 'PASS' : 'FAIL'} ${name}`);
+}
 
-// 检查主要文件
-const filesToCheck = [
-  'main.js',
-  'index.html',
-  'package.json',
-  'dist/win-unpacked/API Key Manager.exe',
-  'dist/win-unpacked/resources/app.asar'
+const requiredFiles = [
+  'main.js', 'preload.js', 'src/main/key-store.js', 'src/main/security.js',
+  'src/main/ipc.js', 'src/renderer/index.html', 'src/renderer/styles.css', 'src/renderer/app.js'
 ];
+requiredFiles.forEach(file => check(`存在 ${file}`, fs.existsSync(path.join(__dirname, file))));
 
-filesToCheck.forEach(file => {
-  const exists = fs.existsSync(file);
-  const status = exists ? '✓' : '✗';
-  console.log(status + ' ' + file);
-});
+const main = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8');
+const preload = fs.readFileSync(path.join(__dirname, 'preload.js'), 'utf8');
+const renderer = fs.readFileSync(path.join(__dirname, 'src/renderer/app.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, 'src/renderer/index.html'), 'utf8');
+const packageJson = require('./package.json');
 
-console.log('\n2. 检查依赖包...');
-try {
-  const electronStore = require('electron-store');
-  console.log('✓ electron-store 正常加载');
-} catch (error) {
-  console.log('✗ electron-store 加载失败: ' + error.message);
-}
+check('主窗口关闭 Node 集成', /nodeIntegration:\s*false/.test(main));
+check('主窗口启用上下文隔离', /contextIsolation:\s*true/.test(main));
+check('主窗口使用 preload', /preload:\s*path\.join/.test(main));
+check('preload 使用 contextBridge', /contextBridge\.exposeInMainWorld/.test(preload));
+check('渲染进程不使用 require', !/\brequire\s*\(/.test(renderer));
+check('界面使用 UTF-8', /charset="UTF-8"/.test(html));
+check('界面包含内容安全策略', /Content-Security-Policy/.test(html));
+check('测试脚本已配置', packageJson.scripts?.test === 'node --test tests/*.test.js');
 
-console.log('\n3. 测试存储功能...');
-try {
-  const store = new (require('electron-store'))();
-  store.set('test', { value: 'test-data' });
-  const testValue = store.get('test');
-  console.log('✓ 存储功能正常: ' + JSON.stringify(testValue));
-  store.delete('test');
-} catch (error) {
-  console.log('✗ 存储功能失败: ' + error.message);
-}
-
-console.log('\n4. 应用配置检查...');
-const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-console.log('应用名称: ' + packageJson.name);
-console.log('应用版本: ' + packageJson.version);
-
-console.log('\n=== 测试完成 ===');
-console.log('✓ 应用文件结构完整');
-console.log('✓ 依赖包正常');
-console.log('✓ 存储功能正常');
-console.log('✓ 可以正常添加API Key');
+const failed = checks.filter(item => !item.condition);
+console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);
+if (failed.length) process.exit(1);
