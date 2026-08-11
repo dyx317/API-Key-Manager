@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Keynest · API Key Manager</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" type="button" data-route="overview" aria-label="返回总览">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>Keynest</span>
+      </button>
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-item active" type="button" data-route="overview">总览</button>
+        <button class="nav-item" type="button" data-route="keys">全部密钥</button>
+        <button class="nav-item" type="button" data-route="activity">活动记录</button>
+        <button class="nav-item" type="button" data-route="settings">设置</button>
+      </nav>
+      <div class="topbar-actions">
+        <button class="icon-button" id="importButton" type="button" title="导入加密备份" aria-label="导入加密备份">⇩</button>
+        <button class="icon-button" id="exportButton" type="button" title="导出加密备份" aria-label="导出加密备份">⇧</button>
+        <button class="button button-primary" id="addKeyButton" type="button"><span>＋</span> 添加密钥</button>
+      </div>
+    </header>
+
+    <main class="main-content" id="mainContent" tabindex="-1"></main>
+  </div>
+
+  <div class="drawer-layer" id="drawerLayer" aria-hidden="true">
+    <button class="drawer-backdrop" id="drawerBackdrop" type="button" aria-label="关闭表单"></button>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <header class="drawer-header">
+        <div><span class="eyebrow">CREDENTIAL</span><h2 id="drawerTitle">添加 API Key</h2></div>
+        <button class="close-button" id="drawerClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <form id="credentialForm">
+        <input type="hidden" id="credentialId">
+        <div class="drawer-body">
+          <label class="field"><span>供应商 <b>*</b></span><select id="providerId" required></select></label>
+          <label class="field"><span>密钥名称 <b>*</b></span><input id="credentialName" type="text" maxlength="80" placeholder="例如：生产环境助手" required></label>
+          <label class="field"><span>API Key <b>*</b></span><div class="secret-input"><input id="credentialSecret" type="password" autocomplete="off" placeholder="sk-..." required><button id="toggleFormSecret" type="button" aria-label="显示或隐藏密钥">显示</button></div></label>
+          <div class="field-grid">
+            <label class="field"><span>环境</span><select id="credentialEnvironment"><option value="development">开发</option><option value="staging">预发布</option><option value="production">生产</option><option value="other">其他</option></select></label>
+            <label class="field"><span>状态</span><select id="credentialStatus"><option value="active">有效</option><option value="paused">已停用</option></select></label>
+          </div>
+          <label class="field"><span>用途</span><input id="credentialPurpose" type="text" maxlength="100" placeholder="例如：代码助手、图像生成"></label>
+          <label class="field"><span>备注</span><textarea id="credentialNotes" rows="4" maxlength="300" placeholder="添加便于识别的说明，不要填写其他敏感信息"></textarea></label>
+          <div class="security-note"><span aria-hidden="true">⌾</span><p><strong>本地加密</strong>API Key 将通过系统安全存储加密后保存，不会上传到网络。</p></div>
+        </div>
+        <footer class="drawer-footer"><button class="button button-secondary" id="cancelForm" type="button">取消</button><button class="button button-primary" type="submit">保存密钥</button></footer>
+      </form>
+    </aside>
+  </div>
+
+  <div class="modal-layer" id="confirmLayer" aria-hidden="true">
+    <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="danger-symbol">!</div><h2 id="confirmTitle">删除密钥？</h2><p id="confirmMessage">此操作无法撤销。</p>
+      <div class="confirm-actions"><button class="button button-secondary" id="confirmCancel" type="button">取消</button><button class="button button-danger" id="confirmDelete" type="button">删除</button></div>
+    </section>
+  </div>
+
+  <div class="modal-layer" id="providerLayer" aria-hidden="true">
+    <section class="provider-dialog" role="dialog" aria-modal="true" aria-labelledby="providerDialogTitle">
+      <header class="dialog-header"><div><span class="eyebrow">CUSTOM PROVIDER</span><h2 id="providerDialogTitle">添加供应商</h2></div><button class="close-button" id="providerDialogClose" type="button" aria-label="关闭">×</button></header>
+      <form id="providerForm">
+        <div class="provider-brand-preview" id="providerBrandPreview">
+          <div class="provider-preview-logo" id="providerLogoPreview"><img id="providerLogoImage" alt="" hidden><span id="providerLogoFallback">?</span></div>
+          <div><strong id="providerNamePreview">新供应商</strong><span id="providerWebsitePreview">输入名称后自动匹配官网和 Logo</span></div>
+        </div>
+        <label class="field"><span>供应商名称 <b>*</b></span><input id="providerName" type="text" maxlength="60" placeholder="例如：OpenRouter" required></label>
+        <label class="field"><span>官网地址</span><input id="providerWebsite" type="url" maxlength="240" placeholder="https://example.com"></label>
+        <label class="field"><span>品牌颜色</span><input class="color-input" id="providerColor" type="color" value="#665fda"></label>
+        <div class="dialog-actions"><button class="button button-secondary" id="providerDialogCancel" type="button">取消</button><button class="button button-primary" type="submit">保存供应商</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite"></div>
+  <script src="utils.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
